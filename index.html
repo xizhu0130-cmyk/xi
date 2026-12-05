@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0b2036">
+<title>无人机编队动作实验室｜线性代数小游戏</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#e8f6ff;background:#081828}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 95% 0%,#1f416a 0%,#0d243d 30%,#081828 70%)}
+main{max-width:720px;margin:auto;padding:18px 14px 64px}
+header{padding:12px 4px 20px}.eyebrow{color:#75e6dd;font-size:11px;letter-spacing:2.1px;font-weight:700}h1{font-size:clamp(24px,6vw,34px);margin:9px 0 7px;line-height:1.24}.lead{color:#a7c1d3;line-height:1.65;font-size:14px;margin:0}
+.progress{display:flex;gap:6px;margin:8px 0 18px}.step{flex:1;background:#153550;color:#9ab6c8;border:1px solid #2f526c;border-radius:11px;padding:12px 3px;font-size:12px;text-align:center;cursor:pointer}.step.active{background:#d8faf8;color:#0d3745;font-weight:800;border-color:#8af4e5}
+.panel{border-radius:16px;background:#102c45;border:1px solid #294d67;padding:16px;margin-bottom:14px;box-shadow:0 10px 25px #05122140}
+.section-title{font-weight:800;font-size:17px;margin:0 0 5px}.subtitle{font-size:13px;color:#a9c2d2;line-height:1.6;margin:0 0 15px}
+.buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+button{font:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible{outline:3px solid #80f7dc;outline-offset:2px}
+.mode,.pick{border:1px solid #466680;background:#173c59;color:#e1eff8;border-radius:12px;min-height:48px;font-size:12px;padding:6px 2px}.mode.active,.pick.active{background:#0d858a;border-color:#89f9e8;color:white;font-weight:800}
+.canvas{margin:16px 0 10px;background:#081d31;border-radius:13px;overflow:hidden;border:1px solid #28516e}.canvas svg{display:block;width:100%;height:auto}
+.summary{background:#17374f;border:1px solid #2a536c;border-radius:12px;padding:12px 13px;font-size:13px;line-height:1.7;margin-top:10px;color:#deeff9}
+.num{font-variant-numeric:tabular-nums}.equation{font-size:clamp(14px,3.4vw,18px);font-weight:800;color:#8df4e1;word-break:break-word}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.small{font-size:12px;color:#abc5d3;line-height:1.6}.line{height:1px;background:#2d5169;margin:14px 0}
+.action{border:0;background:#28a6a3;color:#06212e;padding:12px 16px;font-weight:800;border-radius:11px;min-height:46px}.action.secondary{background:#1b3e57;border:1px solid #47708d;color:#eaf9ff}.action:disabled{opacity:.42;cursor:not-allowed}.full{width:100%}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sliderrow{margin:16px 0}.sliderhead{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}input[type=range]{width:100%;accent-color:#69e7cf;height:25px}
+.feedback{border-radius:11px;background:#173e4d;border:1px solid #256b70;padding:12px;color:#d5f9f4;line-height:1.65;font-size:13px;min-height:48px;margin-top:12px}
+.statusgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.status{border:1px solid #2e5a6a;border-radius:10px;padding:9px;font-size:12px;color:#c4dce8}
+.note{font-size:12px;color:#96b5c8;line-height:1.75;padding:4px}.hidden{display:none!important}
+.hintline{font-weight:700;color:#95f0de}.badge{display:inline-block;border:1px solid #5a7789;border-radius:99px;font-size:11px;padding:3px 9px;color:#b5d2e2}
+footer{font-size:11px;color:#8aaabd;text-align:center;padding:16px 5px}
+@media(max-width:420px){main{padding:12px 10px 50px}.panel{padding:12px}.buttons{gap:5px}.mode,.pick{min-height:48px;font-size:11px}.step{font-size:11px;padding:10px 2px}}
+</style></head><body><main>
+<header><div class="eyebrow">LINEAR ALGEBRA · INTERACTIVE LAB</div><h1>无人机编队动作实验室</h1><p class="lead">四架小飞机，五种预设动作。你能用更少的基本模式，表示全部目标位移吗？</p></header>
+<nav class="progress" aria-label="游戏阶段"><button class="step active" data-step="0">① 认识动作</button><button class="step" data-step="1">② 组合复现</button><button class="step" data-step="2">③ 发现新组合</button></nav>
+<section id="s0">
+<div class="panel"><div class="section-title">五种预设位移</div><p class="subtitle">点击动作按钮，观察每架小飞机向哪个方向移动。每个按钮都对应一个四维向量。</p>
+<div class="buttons" id="modes"></div><div class="canvas"><svg id="scene0" viewBox="0 0 480 304" role="img" aria-label="四架无人机水平位移"></svg></div>
+<div class="row"><strong id="desc" style="font-size:13px">动作1</strong><button class="action secondary" id="replay">↻ 重播</button></div>
+<div class="summary"><div class="small">当前动作向量</div><div class="equation" id="vector"></div></div>
+</div><div class="panel"><div class="section-title">先想一个问题</div><p class="subtitle">动作1与动作2有什么联系？如果允许调节动作1的位移幅度，是否还需要单独保存动作2？</p><button class="action full" id="next0">下一步：尝试组合动作</button></div>
+</section>
+<section id="s1" class="hidden">
+<div class="panel"><div class="section-title">三个基本动作，复现其他动作</div><p class="subtitle">现在使用动作1、3、4。通过改变系数，让四架飞机都到达指定目标位置。</p>
+<div class="controls" style="grid-template-columns:1fr 1fr"><button class="mode active" data-goal="1">目标：动作2</button><button class="mode" data-goal="4">目标：动作5</button></div>
+<div id="sliders"></div><div class="canvas"><svg id="scene1" viewBox="0 0 480 304" role="img" aria-label="当前组合与目标位移比较"></svg></div>
+<p class="small">青色飞机是你的组合结果，橙色虚线飞机是目标位置。两者重合表示对应无人机到达目标。</p>
+<div class="summary"><div class="equation" id="combination"></div><div class="small num" id="targetvec"></div></div>
+<div class="controls" style="margin-top:14px"><button class="action" id="verify">验证</button><button class="action secondary" id="hint">提示</button><button class="action secondary" id="reset">重置</button></div>
+<div class="feedback" id="feedback" aria-live="polite">调节系数，尝试匹配橙色目标。</div>
+<div class="statusgrid"><div class="status" id="done2">○ 动作2 未完成</div><div class="status" id="done5">○ 动作5 未完成</div></div>
+<div id="completion" class="hidden"><p class="hintline">两个目标都完成了！</p><p class="subtitle">你已经发现三个基本动作可以组合出五种预设位移。接下来看看是否还有其他选择。</p><button class="action full" id="next1">下一步：寻找其他组合</button></div>
+</div></section>
+<section id="s2" class="hidden">
+<div class="panel"><div class="section-title">一定要选择动作1、3、4吗？</div><p class="subtitle">尝试自己选出另一组三个基本动作。它们应当既彼此独立，又能表示全部五种预设位移。</p>
+<div class="buttons" id="choices"></div><div class="row" style="margin-top:12px"><span class="small" id="count">已选择 0/3</span><span class="badge">最多选择3个</span></div>
+<button class="action full" style="margin-top:12px" id="test" disabled>验证这组选择</button><div class="feedback" id="choicefeedback" aria-live="polite">可以回到第一关观察每种动作，然后再作选择。</div>
+<button class="action secondary full hidden" id="again" style="margin-top:12px">再试另一组</button></div>
+<div class="panel hidden" id="lesson"><div class="section-title">你发现了什么？</div><p class="subtitle">极大线性无关组可以有不同的选法，但每组所含向量的个数相同。</p><div class="summary" style="text-align:center"><div class="small">这五种动作构成的向量组的秩</div><div class="equation" style="font-size:29px">r(A) = 3</div></div></div>
+</section>
+<div class="note">课堂教学模型：每个动作是四架无人机沿同一水平方向的目标位移。这里研究的是向量的线性表示，不涉及真实飞行轨迹、动力学或避碰。</div>
+<footer>无人机编队动作实验室 · 线性代数 §3.4 · 手机与电脑均可操作</footer>
+</main>
+<script>
+(function(){
+'use strict';
+const actions=[
+{v:[1,-1,0,0],desc:"1号机右移1米，2号机左移1米"},
+{v:[2,-2,0,0],desc:"动作1的位移幅度放大两倍"},
+{v:[0,1,-1,0],desc:"2号机右移1米，3号机左移1米"},
+{v:[0,0,1,-1],desc:"3号机右移1米，4号机左移1米"},
+{v:[1,0,0,-1],desc:"1号机右移1米，4号机左移1米"}];
+let state={stage:0,mode:0,goal:1,progress:1,c:[0,0,0],done:[false,false],selected:[],found:[]};
+const bas=[0,2,3],$=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+const str=v=>"("+v.map(x=>x>0?"+"+x:String(x)).join(", ")+")ᵀ";
+const result=()=>[0,1,2,3].map(i=>bas.reduce((s,k,j)=>s+state.c[j]*actions[k].v[i],0));
+function rank(ids){const a=[0,1,2,3].map(i=>ids.map(j=>actions[j].v[i]));let r=0;for(let col=0;col<ids.length&&r<4;col++){let p=r;while(p<4&&Math.abs(a[p][col])<1e-8)p++;if(p===4)continue;const tmp=a[r];a[r]=a[p];a[p]=tmp;let d=a[r][col];for(let j=col;j<ids.length;j++)a[r][j]/=d;for(let i=0;i<4;i++)if(i!==r){let f=a[i][col];for(let j=col;j<ids.length;j++)a[i][j]-=f*a[r][j]}r++}return r}
+function plane(x,y,n,ghost){return '<g transform="translate('+x+' '+y+')" opacity="'+(ghost?'.7':'1')+'"><path d="M0 -11 L2.8 -4 L9 -1 V1.5 L2.5 1 L2.2 7.5 L5 9.5 V11 L0 9.8 L-5 11 V9.5 L-2.2 7.5 L-2.5 1 L-9 1.5 V-1 L-2.8 -4 Z" fill="'+(ghost?'none':'#66e2e5')+'" stroke="'+(ghost?'#fcb46f':'#e4ffff')+'" stroke-width="1.3" '+(ghost?'stroke-dasharray="3 2"':'')+'/>'+'<text x="0" y="2.6" text-anchor="middle" font-family="system-ui" font-size="8.5" font-weight="700" fill="'+(ghost?'#fcb46f':'#083348')+'">'+n+'</text></g>'}
+function draw(id,values,target,progress){const svg=$(id);const ys=[62,130,198,266],ox=250;let largest=Math.max(2,...values.map(x=>Math.abs(x)),...(target?target.map(x=>Math.abs(x)):[]));const sc=Math.min(48,160/largest);
+let h='<rect width="480" height="304" fill="#081d31"/>';for(let x=0;x<480;x+=24)h+='<line x1="'+x+'" x2="'+x+'" y1="0" y2="304" stroke="#365b76" opacity=".18"/>';for(let y=0;y<304;y+=24)h+='<line x1="0" x2="480" y1="'+y+'" y2="'+y+'" stroke="#365b76" opacity=".18"/>';
+h+='<text x="12" y="19" fill="#9bbdcf" font-size="11">俯视示意 · 灰色圈为初始位置</text><text x="470" y="19" text-anchor="end" fill="#9bbdcf" font-size="11">向右为正 →</text>';
+for(let i=0;i<4;i++){const y=ys[i],v=values[i]*progress,x=ox+v*sc;
+h+='<text x="13" y="'+(y+4)+'" fill="#e0edf5" font-size="12">'+(i+1)+'号机</text>';
+h+='<line x1="73" x2="466" y1="'+y+'" y2="'+y+'" stroke="#527591" stroke-dasharray="3 5" opacity=".5"/>';
+h+='<circle cx="'+ox+'" cy="'+y+'" r="4" fill="none" stroke="#a6c1cc" stroke-width="1.4"/>';
+h+='<line x1="'+ox+'" y1="'+y+'" x2="'+x+'" y2="'+y+'" stroke="#6af0d8" stroke-width="2.2" opacity=".7"/>';
+if(target)h+=plane(ox+target[i]*sc,y,i+1,true);h+=plane(x,y,i+1,false);
+h+='<text x="466" y="'+(y-17)+'" text-anchor="end" fill="#9ebbd0" font-size="11">'+(v>0?'+':'')+Number(v.toFixed(1))+'m</text>';}
+svg.innerHTML=h}
+function render0(){all('#modes button').forEach((b,i)=>b.classList.toggle('active',i===state.mode));$('#desc').textContent=actions[state.mode].desc;$('#vector').textContent='α'+(state.mode+1)+' = '+str(actions[state.mode].v);draw('#scene0',actions[state.mode].v,null,state.progress)}
+function render1(){all('[data-goal]').forEach(b=>b.classList.toggle('active',Number(b.dataset.goal)===state.goal));all('#sliders input').forEach((e,i)=>{e.value=state.c[i];$('#c'+i).textContent=state.c[i]});let v=result();$('#combination').textContent=state.c.map((k,i)=>k+'α'+(bas[i]+1)).join(' + ').replace(/\+ -/g,'− ')+' = '+str(v);$('#targetvec').textContent='目标：'+str(actions[state.goal].v);draw('#scene1',v,actions[state.goal].v,1);$('#done2').textContent=(state.done[0]?'✓ ':'○ ')+'动作2 '+(state.done[0]?'已完成':'未完成');$('#done5').textContent=(state.done[1]?'✓ ':'○ ')+'动作5 '+(state.done[1]?'已完成':'未完成');$('#completion').classList.toggle('hidden',!(state.done[0]&&state.done[1]))}
+function render2(){all('#choices button').forEach((b,i)=>b.classList.toggle('active',state.selected.includes(i)));$('#count').textContent='已选择 '+state.selected.length+'/3';$('#test').disabled=state.selected.length!==3}
+function stage(n){state.stage=n;for(let i=0;i<3;i++)$('#s'+i).classList.toggle('hidden',i!==n);all('[data-step]').forEach(b=>b.classList.toggle('active',Number(b.dataset.step)===n));window.scrollTo({top:0,behavior:'smooth'})}
+actions.forEach((a,i)=>{let b=document.createElement('button');b.className='mode';b.textContent='动作'+(i+1);b.addEventListener('click',()=>{state.mode=i;state.progress=1;render0()});$('#modes').appendChild(b);let c=document.createElement('button');c.className='pick';c.textContent='动作'+(i+1);c.addEventListener('click',()=>{state.selected=state.selected.includes(i)?state.selected.filter(k=>k!==i):state.selected.length<3?state.selected.concat([i]):state.selected;$('#choicefeedback').textContent='选择完成后点击验证。';$('#again').classList.add('hidden');render2()});$('#choices').appendChild(c)});
+bas.forEach((k,i)=>{let div=document.createElement('div');div.className='sliderrow';let head=document.createElement('div');head.className='sliderhead';let label=document.createElement('span');label.textContent='动作'+(k+1)+' 的系数';let val=document.createElement('strong');val.id='c'+i;val.textContent='0';head.append(label,val);let inp=document.createElement('input');inp.type='range';inp.min='-3';inp.max='3';inp.step='1';inp.value='0';inp.setAttribute('aria-label','动作'+(k+1)+'的系数');inp.addEventListener('input',()=>{state.c[i]=Number(inp.value);render1();$('#feedback').textContent='位置已更新，观察飞机是否与目标位置重合。'});div.append(head,inp);$('#sliders').appendChild(div)});
+all('[data-step]').forEach(b=>b.addEventListener('click',()=>stage(Number(b.dataset.step))));
+$('#next0').onclick=()=>stage(1);$('#next1').onclick=()=>stage(2);
+all('[data-goal]').forEach(b=>b.addEventListener('click',()=>{state.goal=Number(b.dataset.goal);state.c=[0,0,0];render1();$('#feedback').textContent='目标已切换，试着调整三个系数。'}));
+$('#verify').onclick=()=>{let correct=result().every((x,i)=>x===actions[state.goal].v[i]);if(correct){state.done[state.goal===1?0:1]=true;$('#feedback').textContent=state.goal===1?'成功！动作2只是动作1的两倍：α₂ = 2α₁。':'成功！动作5由三个基本动作组合得到：α₅ = α₁ + α₃ + α₄。'}else $('#feedback').textContent='还差一点！观察青色飞机和橙色虚线飞机的位置，再调整系数。';render1()};
+$('#hint').onclick=()=>{$('#feedback').textContent=state.goal===1?'提示：先只改变动作1的系数。':'提示：让第2、3号机的位移相互抵消。'};
+$('#reset').onclick=()=>{state.c=[0,0,0];render1();$('#feedback').textContent='系数已重置。'};
+$('#test').onclick=()=>{let ids=state.selected.slice().sort((a,b)=>a-b),key=ids.join(',');if(key==='0,2,3'){$('#choicefeedback').textContent='这是刚才使用过的动作1、3、4。请再换一种选择。';return}if(rank(ids)===3){let fresh=!state.found.includes(key);if(fresh)state.found.push(key);$('#choicefeedback').textContent=fresh?'成功！这三个动作也是一组基本动作，能够表示原来的五种预设位移。':'这组已经找过了，还能找到另一组吗？';$('#again').classList.remove('hidden');$('#lesson').classList.remove('hidden')}else{$('#choicefeedback').textContent='这三个动作里有些效果重复，不能组合出全部五种预设位移。换一个再试试。';$('#again').classList.add('hidden')}};
+$('#again').onclick=()=>{state.selected=[];render2();$('#choicefeedback').textContent='再寻找一组不同的三个动作。';$('#again').classList.add('hidden')};
+$('#replay').onclick=()=>{state.progress=0;render0();let t0=null;function tick(t){if(t0===null)t0=t;state.progress=Math.min(1,(t-t0)/850);render0();if(state.progress<1)requestAnimationFrame(tick)}requestAnimationFrame(tick)};
+render0();render1();render2();stage(0);
+})();
+</script></body></html>
